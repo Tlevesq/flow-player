@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merci ! · Flow Pole &amp; Yoga</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --fond: #fff4e8; --encre: #1c1c2e; --sourd: #6b6478; --cuivre: #b8743b; --carte: #fffaf4; --ligne: #e9d9c8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--encre); font: 17px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 56px 20px 60px; text-align: center; }
+  img { width: 88px; height: 88px; border-radius: 22px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: 32px; margin: 22px 0 8px; }
+  .marque { color: var(--cuivre); font-size: 14px; letter-spacing: .12em; text-transform: uppercase; margin-top: 18px; }
+  .carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: 18px; padding: 18px 22px; margin-top: 26px; }
+  #choix { font-weight: 600; }
+  .sourd { color: var(--sourd); font-size: 15px; }
+  a { color: var(--cuivre); }
+</style>
+</head>
+<body>
+<main>
+  <img src="logo.png" alt="Flow Pole &amp; Yoga">
+  <div class="marque">Flow Pole &amp; Yoga</div>
+  <h1>Merci, c'est noté !</h1>
+  <p>Ta réponse est bien enregistrée 🥰</p>
+  <div class="carte" id="carte" hidden>
+    <p class="sourd" style="margin:0">Ton choix</p>
+    <p id="choix" style="margin:4px 0 0"></p>
+  </div>
+  <p style="margin-top:26px">On se retrouve le <strong>15 décembre</strong> pour la sortie de l'appli : tu recevras le lien par e-mail.</p>
+  <p class="sourd">Tu peux fermer cette page.</p>
+</main>
+<script>
+  // Rappelle le choix cliqué dans l'e-mail (paramètre ?r=1 à 4), sans rien enregistrer ici :
+  // c'est Brevo qui compte les clics de chaque lien.
+  var choix = {
+    "1": "Une fois par semaine",
+    "2": "Une fois toutes les deux semaines",
+    "3": "Une fois par mois",
+    "4": "Une fois par semaine, avec un fil rouge sur le mois"
+  };
+  var r = new URLSearchParams(location.search).get("r");
+  if (choix[r]) {
+    document.getElementById("choix").textContent = choix[r];
+    document.getElementById("carte").hidden = false;
+  }
+</script>
+</body>
+</html>
