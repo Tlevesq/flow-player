@@ -13,11 +13,27 @@
   embarque le lecteur avec un Referer valide et relaie les messages postMessage
   entre l'app et YouTube (détection de fin de vidéo pour enchaîner la playlist).
   Usage : index.html?v=<id YouTube>&api=1|0&start=<secondes>
+
+  Caches (15/12/2026) : YouTube ne permet pas de retirer son titre, son bouton
+  « Partager » ni son logo « Regarder sur YouTube ». Des zones invisibles
+  bloquent les touchers dessus (mise en page mobile : titre et avatar en haut
+  à gauche, « Partager » et logo sous la barre de progression). Restent libres :
+  son, sous-titres et réglages en haut à droite, lecture / pause, barre de
+  progression, plein écran (sur iPhone, lecteur du système sans ces boutons).
+  En fin de vidéo, un écran « Revoir » masque les vidéos suggérées.
+  Modifier cette page agit tout de suite dans l'appli installée (pas de revue).
 -->
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   p { color: #ccc; font: 16px system-ui, sans-serif; padding: 16px; }
+  .cache { position: absolute; z-index: 2; }
+  .cache.haut { left: 0; top: 0; width: 62%; height: 30%; }
+  .cache.bas { left: 0; right: 0; bottom: 0; height: 25%; }
+  #fin { position: absolute; inset: 0; z-index: 3; background: #000; display: none;
+         align-items: center; justify-content: center; }
+  #fin button { font: 15px system-ui, sans-serif; color: #fff; background: transparent;
+                border: 1px solid rgba(255,255,255,.45); border-radius: 999px; padding: 8px 20px; }
 </style>
 </head>
 <body>
@@ -43,11 +59,51 @@
   yt.allowFullscreen = true;
   document.body.appendChild(yt);
 
+  function bloque(e) { e.preventDefault(); e.stopPropagation(); }
+  ["haut", "bas"].forEach(function (zone) {
+    var d = document.createElement("div");
+    d.className = "cache " + zone;
+    d.setAttribute("aria-hidden", "true");
+    d.addEventListener("click", bloque);
+    d.addEventListener("touchend", bloque);
+    d.addEventListener("contextmenu", bloque);
+    document.body.appendChild(d);
+  });
+
+  // Écran de fin : masque les vidéos suggérées par YouTube.
+  var fin = document.createElement("div");
+  fin.id = "fin";
+  var revoir = document.createElement("button");
+  revoir.type = "button";
+  revoir.textContent = "↻ Revoir";
+  revoir.addEventListener("click", function () {
+    var w = yt.contentWindow;
+    if (w) {
+      w.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [0, true] }), "https://www.youtube.com");
+      w.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "https://www.youtube.com");
+    }
+    fin.style.display = "none";
+  });
+  fin.appendChild(revoir);
+  document.body.appendChild(fin);
+
+  function etat(data) {
+    if (typeof data !== "string") return;
+    try {
+      var m = JSON.parse(data);
+      if (m.event === "onStateChange") {
+        if (m.info === 0) fin.style.display = "flex";
+        else if (m.info === 1) fin.style.display = "none";
+      }
+    } catch (err) { /* message d'un autre format */ }
+  }
+
   window.addEventListener("message", function (e) {
     if (!yt.contentWindow) return;
     if (e.source === window.parent) {
       yt.contentWindow.postMessage(e.data, "https://www.youtube.com");
     } else if (e.source === yt.contentWindow) {
+      etat(e.data);
       window.parent.postMessage(e.data, "*");
     }
   });
