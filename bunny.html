@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Flow Pole &amp; Yoga : lecteur vidéo</title>
+<!--
+  Page relais du lecteur Bunny Stream pour l'app iPhone.
+  Depuis capacitor://localhost, WebKit n'envoie aucun Referer ; Bunny refuse
+  alors le lecteur (403), même avec un jeton valide (vérifié le 15/12/2026).
+  Cette page, hébergée en https (GitHub Pages), embarque le lecteur avec un
+  Referer valide et relaie les messages Player.js entre l'app et le lecteur
+  (détection de fin de vidéo pour enchaîner la playlist).
+  Usage : bunny.html?src=<adresse signée du lecteur, encodée>
+  Seules les adresses https://player.mediadelivery.net/embed/… sont acceptées.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  p { color: #ccc; font: 16px system-ui, sans-serif; padding: 16px; }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  var ORIGINE = "https://player.mediadelivery.net";
+  var src = new URLSearchParams(location.search).get("src") || "";
+  if (src.indexOf(ORIGINE + "/embed/") !== 0) {
+    document.body.innerHTML = "<p>Vidéo introuvable.</p>";
+    return;
+  }
+  var lecteur = document.createElement("iframe");
+  lecteur.src = src;
+  lecteur.title = "Vidéo";
+  lecteur.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen";
+  lecteur.allowFullscreen = true;
+  lecteur.referrerPolicy = "strict-origin-when-cross-origin";
+  document.body.appendChild(lecteur);
+
+  window.addEventListener("message", function (e) {
+    if (!lecteur.contentWindow) return;
+    if (e.source === window.parent) {
+      lecteur.contentWindow.postMessage(e.data, ORIGINE);
+    } else if (e.source === lecteur.contentWindow) {
+      window.parent.postMessage(e.data, "*");
+    }
+  });
+})();
+</script>
+</body>
+</html>
